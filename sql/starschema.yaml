@@ -1,0 +1,126 @@
+version: 2
+
+models:
+  - name: "dim_services"
+    description: "Dimensão dos tipos de serviços hospitalares com chave substituta e atributos operacionais."
+    columns:
+      - name: "service_id"
+        data_type: 'integer'
+        description: "Chave substituta (PK) do tipo de serviço."
+        tests:
+          - unique
+          - not_null
+      
+      - name: "service_name"
+        data_type: 'varchar'
+        description: "Nome do tipo de serviço (ex.: emergência, cirurgia)."
+        tests:
+          - unique
+          - not_null
+
+      - name: "service_group"
+        data_type: 'varchar'
+        description: "Categoria de agrupamento do serviço para fins de análise (ex.: crítico, clínico)."
+      
+      - name: "capacity_beds"
+        data_type: 'integer'
+        description: "Capacidade total de leitos por serviço."
+
+      - name: "is_critical"
+        data_type: 'boolean'
+        description: "Indica se o serviço é classificado como crítico (True/False)."
+
+      - name: "daily_bed_turnover"
+        data_type: 'numeric'
+        description: "Média estimada de ocupação (pacientes/leito/dia)."
+
+      - name: "active_flag"
+        data_type: 'boolean'
+        description: "Indica se o serviço está ativo na unidade."
+
+  - name: "dim_staff"
+    description: "Dimensão contendo dados fixos de identificação dos colaboradores."
+    columns:
+      - name: "staff_id"
+        data_type: 'varchar'
+        description: "Identificador natural do colaborador (ex.: STF-1234)."
+        tests:
+          - unique
+          - not_null
+      - name: "staff_name"
+        data_type: 'varchar'
+        description: "Nome do colaborador."
+        tests:
+          - not_null
+      - name: "role"
+        data_type: 'varchar'
+        description: "Função profissional (ex.: 'doctor', 'nurse')."
+        tests:
+          - not_null
+      - name: "service_id"
+        data_type: 'integer'
+        description: "Chave estrangeira para a dimensão de serviços."
+        tests:
+          - relationships:
+              to: ref('dim_services')
+              field: service_id
+
+  - name: "dim_staff_schedule"
+    description: "Dimensão complementar que registra escala e presença dos colaboradores."
+    columns:
+      - name: "week"
+        data_type: 'integer'
+        description: "Número de semana (1-4)."
+        tests:
+          - not_null
+      - name: "staff_id"
+        data_type: 'varchar'
+        description: "Chave estrangeira para o colaborador."
+        tests:
+          - relationships:
+              to: ref('dim_staff')
+              field: staff_id
+      - name: "present"
+        data_type: 'boolean'
+        description: "Indicador de presença na semana (True/False)."
+        tests:
+          - not_null
+
+  - name: "fato_patient"
+    description: "Fato detalhado com os registros de atendimento dos pacientes."
+    columns:
+      - name: "patient_id"
+        data_type: 'varchar'
+        description: "Chave natural do paciente."
+        tests:
+          - not_null
+
+      - name: "service_id"
+        data_type: 'integer'
+        description: "Chave estrangeira do serviço prestado."
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_services')
+              field: service_id
+
+      - name: "attending_staff_id"
+        data_type: 'varchar'
+        description: "Chave estrangeira para o colaborador principal que prestou atendimento."
+        tests:
+          - relationships:
+              to: ref('dim_staff')
+              field: staff_id
+     
+      - name: "arrival_date"
+        data_type: 'timestamp'
+        description: "Data e hora de entrada."
+  
+      - name: "departure_date"
+        data_type: 'timestamp'
+        description: "Data e hora de saída."
+    
+      - name: "patient_satisfaction"
+        data_type: 'integer'
+        description: "Nível de satisfação informado pelo paciente (0 a 100)."
+

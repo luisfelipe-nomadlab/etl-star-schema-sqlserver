@@ -1,0 +1,211 @@
+version: 2
+
+models:
+  - name: "patients"
+    description: "Tabela de domínio que armazena registros de identificação e informações dos pacientes."
+    columns:
+      - name: "patient_id" 
+        data_type: 'varchar'
+        description: "Identificador único do paciente (Chave Primária)."
+        tests:
+          - unique
+          - not_null
+      
+      - name: "name"
+        data_type: 'varchar' 
+        description: "Nome completo do paciente."
+        tests:
+          - not_null
+
+      - name: "age"
+        data_type: 'integer' 
+        description: "Idade do paciente no momento do registro."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+      - name: "arrival_date"
+        data_type: 'timestamp' 
+        description: "Registro de data e hora de entrada do paciente na unidade de saúde."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_value_is_valid_timestamp
+
+      - name: "departure_date"
+        data_type: 'timestamp'
+        description: "Registro de data e hora de alta/saída do paciente."
+
+      - name: "service"
+        data_type: 'varchar'
+        description: "Registro do tipo de atendimento ou setor (e.g., 'Emergência', 'Internação', 'Ambulatório')."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['surgery', 'general_medicine', 'emergency', 'uti']
+
+      - name: "satisfaction"
+        data_type: 'integer'
+        description: "Nível de satisfação do paciente (0 a 100)."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+  - name: "services_weekly"
+    description: "Tabela FATO agregada que armazena métricas de atendimento semanal por serviço."
+    columns:
+      - name: "week"
+        data_type: 'integer'
+        description: "Número da semana do mês (1 a 4)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+
+      - name: "month"
+        data_type: 'integer'
+        description: "Número do mês (1 a 12)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+      - name: "service"
+        data_type: 'varchar'
+        description: "Tipo de atendimento/serviço."
+        tests:
+          - not_null
+          
+      - name: "available_beds"
+        data_type: 'integer'
+        description: "Disponibilidade de leitos na semana."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_greater_than_or_equal_to:
+              value: 0
+      
+      - name: "patient_request" 
+        data_type: 'integer'
+        description: "Número de solicitações de atendimento do paciente."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_greater_than_or_equal_to:
+              value: 0
+
+      - name: "patients_admitted"
+        data_type: 'integer'
+        description: "Número de pacientes admitidos na semana."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_greater_than_or_equal_to:
+              value: 0
+
+      - name: "patients_refused"
+        data_type: 'integer'
+        description: "Número de pacientes recusados na semana."
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_greater_than_or_equal_to:
+              value: 0
+
+      - name: "average_patient_satisfaction" 
+        data_type: 'numeric' 
+        description: "Média de avaliação de satisfação do paciente na semana (0-100)."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+      - name: "staff_morale"
+        data_type: 'numeric'
+        description: "Média do nível de satisfação/moral da equipe na semana."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+      - name: "event"
+        data_type: 'varchar'
+        description: "Principal evento/patologia na semana ou classificação de caso."
+        tests:
+          - not_null
+
+  - name: "staff"
+    description: "Tabela de domínio (Dimensão) contendo registros de identificação da equipe médica/colaboradores."
+    columns:
+      - name: "staff_id"
+        data_type: 'varchar'
+        description: "Identificador único do colaborador (Chave Primária)."
+        tests:
+          - unique
+          - not_null
+
+      - name: "staff_name"
+        data_type: 'varchar'
+        description: "Nome completo do colaborador."
+        tests:
+          - not_null
+
+      - name: "role"
+        data_type: 'varchar'
+        description: "Função/cargo do colaborador (e.g., 'Médico', 'Enfermeiro', 'Técnico')."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['doctor', 'nurse', 'nursing_assistant']
+
+      - name: "service"
+        data_type: 'varchar'
+        description: "Tipo de atendimento/setor principal do colaborador."
+        tests:
+          - not_null
+          - accepted_values:
+            values: ['emergency', 'surgery', 'general_medicine', 'ICU']
+
+  - name: "staff_schedule"
+    description: "Tabela FATO/Detalhamento do registro de escala de trabalho e presença da equipe."
+    columns:
+      - name: "week"
+        data_type: 'integer'
+        description: "Registro numérico da semana do mês (1 a 4)."
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4]
+
+      - name: "staff_id"
+        data_type: 'varchar'
+        description: "Identificador único do colaborador (Chave Estrangeira para 'staff')."
+        tests:
+          - not_null
+          
+          - relationships:
+              to: ref('staff')
+              field: staff_id
+
+      - name: "staff_name"
+        data_type: 'varchar'
+        description: "Nome completo do colaborador (duplicação por conveniência)."
+        tests:
+          - not_null
+      
+      - name: "role"
+        data_type: 'varchar'
+        description: "Função do colaborador (duplicação por conveniência)."
+        tests:
+          - not_null
+
+      - name: "service" 
+        data_type: 'varchar'
+        description: "Tipo de atendimento do colaborador (duplicação por conveniência)."
+        tests:
+          - not_null
+
+      - name: "present"
+        data_type: 'boolean' 
+        description: "Indicador booleano de presença na escala (True/False)."
+        tests:
+          - not_null
