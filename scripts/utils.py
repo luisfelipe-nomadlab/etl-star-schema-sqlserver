@@ -12,3 +12,10 @@ FILES = [
   "data/raw/staff.csv",
   "data/raw/staff_schedule.csv"
 ]
+
+CURATED = [
+    "data/curated/patients.csv",
+    "data/curated/services_weekly.csv",
+    "data/curated/staff.csv",
+    "data/curated/staff_schedule.csv"
+]
