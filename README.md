@@ -18,9 +18,6 @@ O projeto aborda o ciclo de dados com foco em **eficiência hospitalar**, **indi
 
 ---
 
-
----
-
 ## Pipeline Analítico
 
 O pipeline foi desenhado para **orquestrar o fluxo de dados** de forma rastreável e modular:
@@ -109,3 +106,4 @@ python main.py
 ### Autor
 **Luis Felipe – Data Analyst & Engineer**
 **Foco em Engenharia de Dados, Análise Exploratória e Modelagem Analítica**
+
