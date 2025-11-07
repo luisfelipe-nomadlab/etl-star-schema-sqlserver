@@ -17,4 +17,4 @@ Thumbs.db
 
 .vscode/
 .idea/
-venv/venv/
+venv/venv/venv/
