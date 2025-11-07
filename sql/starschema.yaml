@@ -123,4 +123,3 @@ models:
       - name: "patient_satisfaction"
         data_type: 'integer'
         description: "Nível de satisfação informado pelo paciente (0 a 100)."
-
